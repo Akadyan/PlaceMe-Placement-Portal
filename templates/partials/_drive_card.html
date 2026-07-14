@@ -1,0 +1,13 @@
+{# Shared drive + company detail card. Expects: drive #}
+<div class="border p-3 mb-3" style="max-width: 640px;">
+    <h5>{{ drive.drive_name }}</h5>
+    <p class="mb-1"><strong>Company:</strong> {{ drive.company.company_name }}</p>
+    <p class="mb-1"><strong>Job Title:</strong> {{ drive.job_title }}</p>
+    <p class="mb-1"><strong>Job Description:</strong> {{ drive.job_description or '-' }}</p>
+    <p class="mb-1"><strong>Eligibility Criteria:</strong> {{ drive.eligibility_criteria or '-' }}</p>
+    <p class="mb-1"><strong>Application Deadline:</strong>
+        {% if drive.application_deadline %}{{ drive.application_deadline.strftime('%d/%m/%Y') }}{% else %}-{% endif %}
+    </p>
+    <p class="mb-1"><strong>Approval Status:</strong> {{ drive.approval_status }}</p>
+    <p class="mb-0"><strong>Drive Status:</strong> {{ drive.drive_status }}</p>
+</div>

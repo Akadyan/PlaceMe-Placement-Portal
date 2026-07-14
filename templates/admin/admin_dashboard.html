@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — PlaceMe{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-4">
+    <h4 class="mb-2">Welcome, Admin</h4>
+    <form class="d-flex" action="{{ url_for('admin_dashboard') }}" method="GET">
+        <input class="form-control me-2" type="text" name="q"
+               placeholder="Search students or companies"
+               value="{{ query or '' }}" style="min-width: 240px;">
+        <button class="btn btn-primary" type="submit">Search</button>
+        {% if query %}
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary ms-2">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if query %}
+    <p class="text-secondary">Showing results filtered by "{{ query }}".</p>
+{% endif %}
+
+
+<div class="border p-3 mb-4">
+    <h5>Company Applications (Pending Approval)</h5>
+    {% if pending_companies %}
+        {% for c in pending_companies %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ c.company_name }} — {{ c.hr_contact }}</span>
+                <form action="{{ url_for('admin_approve_company', company_id=c.company_id) }}" method="POST" class="m-0">
+                    <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                </form>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No pending company applications.</p>
+    {% endif %}
+</div>
+
+
+<div class="border p-3 mb-4">
+    <h5>Drive Approvals (Pending)</h5>
+    {% if pending_drives %}
+        {% for d in pending_drives %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ d.drive_name }} — {{ d.job_title }} ({{ d.company.company_name }})</span>
+                <form action="{{ url_for('admin_approve_drive', drive_id=d.drive_id) }}" method="POST" class="m-0">
+                    <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                </form>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No pending drives.</p>
+    {% endif %}
+</div>
+
+
+<div class="border p-3 mb-4">
+    <h5>Registered Companies</h5>
+    {% if companies %}
+        {% for c in companies %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ c.company_name }}{% if c.is_blacklisted %} (blacklisted){% endif %}</span>
+                {% if not c.is_blacklisted %}
+                    <form action="{{ url_for('admin_blacklist_company', company_id=c.company_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-danger btn-sm" type="submit">Blacklist</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No registered companies{% if query %} matching "{{ query }}"{% endif %}.</p>
+    {% endif %}
+</div>
+
+<div class="border p-3 mb-4">
+    <h5>Registered Students</h5>
+    {% if students %}
+        {% for s in students %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ s.name }} — {{ s.department }}{% if s.is_blacklisted %} (blacklisted){% endif %}</span>
+                {% if not s.is_blacklisted %}
+                    <form action="{{ url_for('admin_blacklist_student', student_id=s.student_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-danger btn-sm" type="submit">Blacklist</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No registered students{% if query %} matching "{{ query }}"{% endif %}.</p>
+    {% endif %}
+</div>
+
+
+<div class="border p-3 mb-4">
+    <h5>Ongoing Drives</h5>
+    {% if drives %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Drive Name</th><th>Company</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for d in drives %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ d.drive_name }}</td>
+                        <td>{{ d.company.company_name }}</td>
+                        <td>{{ d.drive_status }}</td>
+                        <td><a href="{{ url_for('admin_drive_card', drive_id=d.drive_id) }}" class="btn btn-outline-primary btn-sm">View</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">No ongoing drives{% if query %} matching "{{ query }}"{% endif %}.</p>
+    {% endif %}
+</div>
+
+<div class="border p-3 mb-4">
+    <h5>Student Applications</h5>
+    {% if applications %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Student</th><th>Drive</th><th>Company</th><th>Date</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.student.name }}</td>
+                        <td>{{ a.drive.drive_name }}</td>
+                        <td>{{ a.drive.company.company_name }}</td>
+                        <td>{{ a.application_date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ a.status }}</td>
+                        <td><a href="{{ url_for('admin_student_card', application_id=a.application_id) }}" class="btn btn-outline-primary btn-sm">View</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">No student applications{% if query %} matching "{{ query }}"{% endif %}.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

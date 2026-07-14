@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Drive Details — PlaceMe{% endblock %}
+{% block content %}
+ 
+{% include "partials/_drive_card.html" %}
+ 
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">Go Back</a>
+ 
+{% endblock %}

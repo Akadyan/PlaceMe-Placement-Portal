@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Student Application — PlaceMe{% endblock %}
+{% block content %}
+
+{% include "partials/_student_card.html" %}
+
+{% if application.student.resume_path %}
+    <a href="{{ url_for('static', filename=application.student.resume_path) }}" class="btn btn-outline-primary" target="_blank">View Resume</a>
+{% endif %}
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-secondary">Back</a>
+
+{% endblock %}

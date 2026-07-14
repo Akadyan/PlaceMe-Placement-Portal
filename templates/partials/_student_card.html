@@ -1,0 +1,12 @@
+{# Shared student application detail card. Expects: application #}
+<div class="border p-3 mb-3" style="max-width: 640px;">
+    <h5>Student Application</h5>
+    <p class="mb-1"><strong>Student Name:</strong> {{ application.student.name }}</p>
+    <p class="mb-1"><strong>Department:</strong> {{ application.student.department or '-' }}</p>
+    <p class="mb-1"><strong>Contact:</strong> {{ application.student.contact or '-' }}</p>
+    <p class="mb-1"><strong>Drive:</strong> {{ application.drive.drive_name }}</p>
+    <p class="mb-1"><strong>Job Title:</strong> {{ application.drive.job_title }}</p>
+    <p class="mb-1"><strong>Company:</strong> {{ application.drive.company.company_name }}</p>
+    <p class="mb-1"><strong>Applied On:</strong> {{ application.application_date.strftime('%d/%m/%Y') }}</p>
+    <p class="mb-0"><strong>Status:</strong> {{ application.status }}</p>
+</div>
