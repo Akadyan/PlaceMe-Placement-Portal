@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Applications — PlaceMe{% endblock %}
+{% block content %}
+
+<h4 class="mb-1">Applications for {{ drive.drive_name }}</h4>
+<p class="text-secondary mb-4">Job Title: {{ drive.job_title }}</p>
+
+<div class="border p-3 mb-4">
+    <h5>Received Applications</h5>
+    {% if applications %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Student</th><th>Applied On</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.student.name }}</td>
+                        <td>{{ a.application_date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ a.status }}</td>
+                        <td>
+                            <a href="{{ url_for('company_review_application', application_id=a.application_id) }}"
+                               class="btn btn-outline-primary btn-sm">Review</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">No applications received yet.</p>
+    {% endif %}
+</div>
+
+<a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary">Go Back</a>
+
+{% endblock %}

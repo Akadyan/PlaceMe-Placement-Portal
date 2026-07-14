@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Company Profile — PlaceMe{% endblock %}
+{% block content %}
+ 
+<h4 class="mb-3">Company Profile</h4>
+ 
+<div class="border p-3" style="max-width: 640px;">
+    <form action="{{ url_for('company_profile') }}" method="POST">
+        <div class="mb-3">
+            <label for="company_name" class="form-label">Company Name</label>
+            <input type="text" class="form-control" id="company_name" name="company_name"
+                   value="{{ company.company_name }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="hr_contact" class="form-label">HR Contact</label>
+            <input type="text" class="form-control" id="hr_contact" name="hr_contact"
+                   value="{{ company.hr_contact or '' }}">
+        </div>
+        <div class="mb-3">
+            <label for="website" class="form-label">Website</label>
+            <input type="text" class="form-control" id="website" name="website"
+                   value="{{ company.website or '' }}">
+        </div>
+        <div class="mb-3">
+            <label for="description" class="form-label">About Us</label>
+            <textarea class="form-control" id="description" name="description" rows="4"
+                      placeholder="Tell students about your company.">{{ company.description or '' }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>
+ 
+{% endblock %}

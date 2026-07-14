@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Company Dashboard — PlaceMe{% endblock %}
+{% block content %}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <h4 class="mb-2">Welcome, {{ company.company_name }}</h4>
+    <div>
+        <a href="{{ url_for('company_profile') }}" class="btn btn-outline-primary">Edit Profile</a>
+        <a href="{{ url_for('company_create_drive') }}" class="btn btn-primary">Create Drive</a>
+    </div>
+</div>
+
+
+{% if company.approval_status != 'approved' %}
+    <div class="alert alert-warning">Your account is {{ company.approval_status }}. You cannot create drives until approved.</div>
+{% endif %}
+
+<div class="border p-3 mb-4">
+    <h5>Upcoming Drives</h5>
+    {% if ongoing_drives %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Drive Name</th><th>Approval</th><th>Applicants</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for d in ongoing_drives %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ d.drive_name }}</td>
+                        <td>{{ d.approval_status }}</td>
+                        <td>{{ d.applications|length }}</td>
+                        <td>
+                            <a href="{{ url_for('company_drive_applications', drive_id=d.drive_id) }}" class="btn btn-outline-primary btn-sm">View</a>
+                            <a href="{{ url_for('company_edit_drive', drive_id=d.drive_id) }}" class="btn btn-outline-primary btn-sm">Edit</a>
+                            <form action="{{ url_for('company_mark_complete', drive_id=d.drive_id) }}" method="POST" class="d-inline m-0">
+                                <button class="btn btn-outline-secondary btn-sm" type="submit">Mark as Complete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">No upcoming drives.</p>
+    {% endif %}
+</div>
+
+<div class="border p-3 mb-4">
+    <h5>Closed Drives</h5>
+    {% if closed_drives %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Drive Name</th><th>Applicants</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+                {% for d in closed_drives %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ d.drive_name }}</td>
+                        <td>{{ d.applications|length }}</td>
+                        <td>
+                            <a href="{{ url_for('company_drive_applications', drive_id=d.drive_id) }}" class="btn btn-outline-primary btn-sm">View</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">No closed drives.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

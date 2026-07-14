@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Create Drive — PlaceMe{% endblock %}
+{% block content %}
+
+<h4 class="mb-3">Create a Drive</h4>
+
+<div class="border p-3" style="max-width: 640px;">
+    <form action="{{ url_for('company_create_drive') }}" method="POST">
+        <div class="mb-3">
+            <label for="drive_name" class="form-label">Drive Name</label>
+            <input type="text" class="form-control" id="drive_name" name="drive_name" required>
+        </div>
+        <div class="mb-3">
+            <label for="job_title" class="form-label">Job Title</label>
+            <input type="text" class="form-control" id="job_title" name="job_title" required>
+        </div>
+        <div class="mb-3">
+            <label for="job_description" class="form-label">Job Description</label>
+            <textarea class="form-control" id="job_description" name="job_description" rows="3"></textarea>
+        </div>
+        <div class="mb-3">
+            <label for="eligibility_criteria" class="form-label">Eligibility Criteria</label>
+            <input type="text" class="form-control" id="eligibility_criteria" name="eligibility_criteria">
+        </div>
+        <div class="mb-3">
+            <label for="application_deadline" class="form-label">Application Deadline</label>
+            <input type="date" class="form-control" id="application_deadline" name="application_deadline">
+        </div>
+        <button type="submit" class="btn btn-primary">Save</button>
+        <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+</div>
+
+{% endblock %}
