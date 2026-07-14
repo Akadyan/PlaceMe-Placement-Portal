@@ -12,12 +12,16 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 db.init_app(app)
 
-# Database and admin setup
 
+# ---------------------------------------------------------------------------
+# Database setup + admin seeding
+# ---------------------------------------------------------------------------
 def setup_database():
+    """Create all tables and seed the pre-existing admin account."""
     db.create_all()
 
-
+    # Admin must pre-exist (no admin registration allowed).
+    # Create it once if it isn't already there.
     admin = User.query.filter_by(role="admin").first()
     if admin is None:
         admin = User(
@@ -28,7 +32,16 @@ def setup_database():
         db.session.add(admin)
         db.session.commit()
 
+
+# ---------------------------------------------------------------------------
+# Access-control helper
+# ---------------------------------------------------------------------------
 def require_role(role):
+    """Check the logged-in user has the given role.
+
+    Returns None if access is allowed, or a redirect (which the route should
+    return immediately) if the user is not logged in or has the wrong role.
+    """
     if not session.get("user_id"):
         flash("Please log in to continue.", "warning")
         return redirect(url_for("index"))
@@ -37,7 +50,22 @@ def require_role(role):
         return redirect(url_for("index"))
     return None
 
+
+def save_resume(resume_file, student_id):
+    """Save an uploaded resume and return its path relative to the static folder."""
+    if not resume_file or not resume_file.filename:
+        return None
+
+    upload_folder = os.path.join(app.root_path, "static", "uploads")
+    os.makedirs(upload_folder, exist_ok=True)
+
+    filename = f"resume_{student_id}.pdf"
+    resume_file.save(os.path.join(upload_folder, filename))
+    return f"uploads/{filename}"
+
+
 def dashboard_for(role):
+    """Return the dashboard endpoint name for a given role."""
     return {
         "admin": "admin_dashboard",
         "company": "company_dashboard",
@@ -45,9 +73,12 @@ def dashboard_for(role):
     }.get(role, "index")
 
 
-# Landing / Login / Index
+# ---------------------------------------------------------------------------
+# Landing / Login  (single route: GET shows form, POST processes login)
+# ---------------------------------------------------------------------------
 @app.route("/", methods=["GET", "POST"])
 def index():
+    # Already logged in? Send them to their own dashboard.
     if session.get("user_id"):
         return redirect(url_for(dashboard_for(session.get("role"))))
 
@@ -57,11 +88,12 @@ def index():
 
         user = User.query.filter_by(username=username).first()
 
+        # Check the user exists and the password matches.
         if user is None or not check_password_hash(user.password_hash, password):
             flash("Invalid username or password.", "danger")
             return redirect(url_for("index"))
 
-
+        # Role-specific gates: blacklist + company approval.
         if user.role == "student":
             if user.student_profile and user.student_profile.is_blacklisted:
                 flash("Your account has been blacklisted. Contact the placement cell.", "danger")
@@ -76,7 +108,7 @@ def index():
                 flash("Your company account is awaiting admin approval.", "warning")
                 return redirect(url_for("index"))
 
-
+        # Success — store the essentials in the session.
         session["user_id"] = user.id
         session["role"] = user.role
         session["username"] = user.username
@@ -84,6 +116,7 @@ def index():
         flash("Logged in successfully.", "success")
         return redirect(url_for(dashboard_for(user.role)))
 
+    # GET — show the login page.
     return render_template("login.html")
 
 
@@ -93,8 +126,10 @@ def logout():
     flash("You have been logged out.", "success")
     return redirect(url_for("index"))
 
-# Registration
 
+# ---------------------------------------------------------------------------
+# Registration
+# ---------------------------------------------------------------------------
 @app.route("/register")
 def register_choice():
     return render_template("register_choice.html")
@@ -109,17 +144,19 @@ def register_student():
         username = request.form.get("username")
         password = request.form.get("password")
 
+        # Username must be unique across ALL roles (single users table).
         if User.query.filter_by(username=username).first():
             flash("That username is already taken. Please choose another.", "danger")
             return redirect(url_for("register_student"))
 
+        # Create the auth row, then the student profile row.
         user = User(
             username=username,
             password_hash=generate_password_hash(password),
             role="student",
         )
         db.session.add(user)
-        db.session.commit()
+        db.session.commit()  # commit so user.id is available
 
         student = Student(
             user_id=user.id,
@@ -128,7 +165,13 @@ def register_student():
             contact=contact,
         )
         db.session.add(student)
-        db.session.commit()
+        db.session.commit()  # commit so student.student_id exists
+
+        # Resume upload is optional at registration.
+        resume_path = save_resume(request.files.get("resume"), student.student_id)
+        if resume_path:
+            student.resume_path = resume_path
+            db.session.commit()
 
         flash("Registration successful. You can now log in.", "success")
         return redirect(url_for("index"))
@@ -140,6 +183,7 @@ def register_student():
 def register_company():
     if request.method == "POST":
         company_name = request.form.get("company_name")
+        industry = request.form.get("industry")
         hr_contact = request.form.get("hr_contact")
         website = request.form.get("website")
         username = request.form.get("username")
@@ -157,9 +201,11 @@ def register_company():
         db.session.add(user)
         db.session.commit()
 
+        # Company starts as 'pending' — cannot log in until admin approves.
         company = Company(
             user_id=user.id,
             company_name=company_name,
+            industry=industry,
             hr_contact=hr_contact,
             website=website,
             approval_status="pending",
@@ -173,8 +219,9 @@ def register_company():
     return render_template("register_company.html")
 
 
-
-# Dashboard 
+# ---------------------------------------------------------------------------
+# Dashboard stubs (fleshed out in later slices)
+# ---------------------------------------------------------------------------
 @app.route("/admin/dashboard")
 def admin_dashboard():
     blocked = require_role("admin")
@@ -183,18 +230,30 @@ def admin_dashboard():
 
     query = request.args.get("q", "").strip()
 
+    # Approvals are a worklist - always show all pending, never filtered.
     pending_companies = Company.query.filter_by(approval_status="pending").all()
     pending_drives = Drive.query.filter_by(approval_status="pending").all()
 
+    # The list sections get filtered when a search query is present.
     if query:
         like = f"%{query}%"
-        companies = Company.query.filter(Company.company_name.like(like)).all()
-        students = Student.query.filter(Student.name.like(like)).all()
 
+        # Companies match on name OR industry.
+        companies = Company.query.filter(
+            db.or_(Company.company_name.like(like), Company.industry.like(like))
+        ).all()
+
+        # Students match on name OR contact.
+        students = Student.query.filter(
+            db.or_(Student.name.like(like), Student.contact.like(like))
+        ).all()
+
+        # Drives match on drive name OR company name.
         drives = Drive.query.join(Company).filter(
             db.or_(Drive.drive_name.like(like), Company.company_name.like(like))
         ).all()
 
+        # Applications match on student name OR company name.
         applications = Application.query.join(Student).join(Drive).join(Company).filter(
             db.or_(Student.name.like(like), Company.company_name.like(like))
         ).all()
@@ -270,6 +329,34 @@ def admin_approve_drive(drive_id):
     return redirect(url_for("admin_dashboard"))
 
 
+@app.route("/admin/company/<int:company_id>/reject", methods=["POST"])
+def admin_reject_company(company_id):
+    blocked = require_role("admin")
+    if blocked:
+        return blocked
+
+    company = Company.query.get(company_id)
+    if company:
+        company.approval_status = "rejected"
+        db.session.commit()
+        flash(f"{company.company_name} has been rejected.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/drive/<int:drive_id>/reject", methods=["POST"])
+def admin_reject_drive(drive_id):
+    blocked = require_role("admin")
+    if blocked:
+        return blocked
+
+    drive = Drive.query.get(drive_id)
+    if drive:
+        drive.approval_status = "rejected"
+        db.session.commit()
+        flash(f"Drive '{drive.drive_name}' has been rejected.", "success")
+    return redirect(url_for("admin_dashboard"))
+
+
 @app.route("/admin/company/<int:company_id>/blacklist", methods=["POST"])
 def admin_blacklist_company(company_id):
     blocked = require_role("admin")
@@ -279,6 +366,7 @@ def admin_blacklist_company(company_id):
     company = Company.query.get(company_id)
     if company:
         company.is_blacklisted = True
+        # Blacklisting a company cancels all its drives.
         for drive in company.drives:
             drive.drive_status = "closed"
         db.session.commit()
@@ -326,6 +414,7 @@ def company_create_drive():
 
     company = Company.query.filter_by(user_id=session.get("user_id")).first()
 
+    # Only approved companies can create drives.
     if company.approval_status != "approved":
         flash("Your account must be approved before creating drives.", "warning")
         return redirect(url_for("company_dashboard"))
@@ -343,7 +432,7 @@ def company_create_drive():
             job_description=request.form.get("job_description"),
             eligibility_criteria=request.form.get("eligibility_criteria"),
             application_deadline=deadline,
-            approval_status="pending",
+            approval_status="pending",   # admin must approve
             drive_status="ongoing",
         )
         db.session.add(drive)
@@ -362,6 +451,7 @@ def company_mark_complete(drive_id):
 
     company = Company.query.filter_by(user_id=session.get("user_id")).first()
     drive = Drive.query.get(drive_id)
+    # Make sure the drive belongs to this company.
     if drive and drive.company_id == company.company_id:
         drive.drive_status = "closed"
         db.session.commit()
@@ -379,6 +469,7 @@ def company_profile():
 
     if request.method == "POST":
         company.company_name = request.form.get("company_name")
+        company.industry = request.form.get("industry")
         company.hr_contact = request.form.get("hr_contact")
         company.website = request.form.get("website")
         company.description = request.form.get("description")
@@ -394,10 +485,11 @@ def company_edit_drive(drive_id):
     blocked = require_role("company")
     if blocked:
         return blocked
-    
+
     company = Company.query.filter_by(user_id=session.get("user_id")).first()
     drive = Drive.query.get(drive_id)
 
+    # A company may only edit its own drives.
     if drive is None or drive.company_id != company.company_id:
         flash("Drive not found.", "danger")
         return redirect(url_for("company_dashboard"))
@@ -431,6 +523,8 @@ def company_remove_drive(drive_id):
     if drive is None or drive.company_id != company.company_id:
         flash("Drive not found.", "danger")
         return redirect(url_for("company_dashboard"))
+
+    # A drive with applications cannot be removed - it would destroy student history.
     if len(drive.applications) > 0:
         flash("Cannot remove a drive that has applications. Mark it as complete instead.", "warning")
         return redirect(url_for("company_dashboard"))
@@ -472,6 +566,7 @@ def company_review_application(application_id):
     company = Company.query.filter_by(user_id=session.get("user_id")).first()
     application = Application.query.get(application_id)
 
+    # A company may only review applications to its own drives.
     if application is None or application.drive.company_id != company.company_id:
         flash("Application not found.", "danger")
         return redirect(url_for("company_dashboard"))
@@ -507,10 +602,13 @@ def student_dashboard():
 
     student = Student.query.filter_by(user_id=session.get("user_id")).first()
 
+    # Students only see companies that are approved and not blacklisted.
     approved_companies = Company.query.filter_by(
         approval_status="approved", is_blacklisted=False
     ).all()
 
+    # Of those, only show companies that actually have a drive to apply to
+    # (a drive that is approved and still ongoing).
     companies = []
     for c in approved_companies:
         has_open_drive = False
@@ -522,11 +620,19 @@ def student_dashboard():
 
     applications = Application.query.filter_by(student_id=student.student_id).all()
 
+    # "Recent Updates" = applications a company has acted on
+    # (anything no longer at the default 'applied' status).
+    updates = []
+    for a in applications:
+        if a.status != "applied":
+            updates.append(a)
+
     return render_template(
         "student/student_dashboard.html",
         student=student,
         companies=companies,
         applications=applications,
+        updates=updates,
     )
 
 
@@ -541,6 +647,7 @@ def student_company_card(company_id):
         flash("Company not found.", "danger")
         return redirect(url_for("student_dashboard"))
 
+    # Only show drives that are approved and still ongoing.
     drives = [
         d for d in company.drives
         if d.approval_status == "approved" and d.drive_status == "ongoing"
@@ -566,6 +673,7 @@ def student_drive_card(drive_id):
         flash("Drive not found.", "danger")
         return redirect(url_for("student_dashboard"))
 
+    # Has this student already applied to this drive?
     existing_application = Application.query.filter_by(
         student_id=student.student_id, drive_id=drive.drive_id
     ).first()
@@ -590,10 +698,12 @@ def student_apply(drive_id):
         flash("Drive not found.", "danger")
         return redirect(url_for("student_dashboard"))
 
+    # Only approved, ongoing drives can be applied to.
     if drive.approval_status != "approved" or drive.drive_status != "ongoing":
         flash("This drive is not open for applications.", "warning")
         return redirect(url_for("student_dashboard"))
 
+    # Prevent duplicate applications to the same drive.
     already = Application.query.filter_by(
         student_id=student.student_id, drive_id=drive.drive_id
     ).first()
@@ -625,15 +735,10 @@ def student_profile():
         student.department = request.form.get("department")
         student.contact = request.form.get("contact")
 
-        resume = request.files.get("resume")
-        if resume and resume.filename:
-            upload_folder = os.path.join(app.root_path, "static", "uploads")
-            os.makedirs(upload_folder, exist_ok=True)
-
-            filename = f"resume_{student.student_id}.pdf"
-            resume.save(os.path.join(upload_folder, filename))
-
-            student.resume_path = f"uploads/{filename}"
+        # Handle the resume upload (optional - only if a new file was chosen).
+        resume_path = save_resume(request.files.get("resume"), student.student_id)
+        if resume_path:
+            student.resume_path = resume_path
 
         db.session.commit()
         flash("Profile updated.", "success")
@@ -658,6 +763,8 @@ def student_history():
     )
 
 
+
+# Run
 if __name__ == "__main__":
     with app.app_context():
         setup_database()

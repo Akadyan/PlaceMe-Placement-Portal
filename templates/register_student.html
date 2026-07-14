@@ -40,7 +40,7 @@
                         {% endif %}
                     {% endwith %}
 
-                    <form action="{{ url_for('register_student') }}" method="POST">
+                    <form action="{{ url_for('register_student') }}" method="POST" enctype="multipart/form-data">
                         <div class="mb-3">
                             <label for="name" class="form-label">Full Name</label>
                             <input type="text" class="form-control" id="name" name="name" required>
@@ -52,6 +52,10 @@
                         <div class="mb-3">
                             <label for="contact" class="form-label">Contact</label>
                             <input type="text" class="form-control" id="contact" name="contact" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="resume" class="form-label">Upload Resume (PDF, optional)</label>
+                            <input type="file" class="form-control" id="resume" name="resume" accept=".pdf">
                         </div>
                         <div class="mb-3">
                             <label for="username" class="form-label">Username</label>

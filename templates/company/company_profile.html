@@ -1,15 +1,20 @@
 {% extends "base.html" %}
 {% block title %}Company Profile — PlaceMe{% endblock %}
 {% block content %}
- 
+
 <h4 class="mb-3">Company Profile</h4>
- 
+
 <div class="border p-3" style="max-width: 640px;">
     <form action="{{ url_for('company_profile') }}" method="POST">
         <div class="mb-3">
             <label for="company_name" class="form-label">Company Name</label>
             <input type="text" class="form-control" id="company_name" name="company_name"
                    value="{{ company.company_name }}" required>
+        </div>
+        <div class="mb-3">
+            <label for="industry" class="form-label">Industry</label>
+            <input type="text" class="form-control" id="industry" name="industry"
+                   value="{{ company.industry or '' }}" placeholder="e.g. Software, Finance, Manufacturing">
         </div>
         <div class="mb-3">
             <label for="hr_contact" class="form-label">HR Contact</label>
@@ -30,5 +35,5 @@
         <a href="{{ url_for('company_dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
     </form>
 </div>
- 
+
 {% endblock %}

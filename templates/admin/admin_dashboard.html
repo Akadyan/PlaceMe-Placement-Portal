@@ -2,6 +2,7 @@
 {% block title %}Admin Dashboard — PlaceMe{% endblock %}
 {% block content %}
 
+<!-- Welcome & search -->
 <div class="d-flex flex-wrap align-items-center justify-content-between mb-4">
     <h4 class="mb-2">Welcome, Admin</h4>
     <form class="d-flex" action="{{ url_for('admin_dashboard') }}" method="GET">
@@ -19,16 +20,21 @@
     <p class="text-secondary">Showing results filtered by "{{ query }}".</p>
 {% endif %}
 
-
+<!--COMPANY APPROVALS-->
 <div class="border p-3 mb-4">
     <h5>Company Applications (Pending Approval)</h5>
     {% if pending_companies %}
         {% for c in pending_companies %}
             <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
-                <span>{{ c.company_name }} — {{ c.hr_contact }}</span>
-                <form action="{{ url_for('admin_approve_company', company_id=c.company_id) }}" method="POST" class="m-0">
-                    <button class="btn btn-primary btn-sm" type="submit">Approve</button>
-                </form>
+                <span>{{ c.company_name }}{% if c.industry %} ({{ c.industry }}){% endif %} — {{ c.hr_contact }}</span>
+                <div class="d-flex gap-2">
+                    <form action="{{ url_for('admin_approve_company', company_id=c.company_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                    </form>
+                    <form action="{{ url_for('admin_reject_company', company_id=c.company_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-outline-danger btn-sm" type="submit">Reject</button>
+                    </form>
+                </div>
             </div>
         {% endfor %}
     {% else %}
@@ -36,16 +42,21 @@
     {% endif %}
 </div>
 
-
+<!--DRIVE APPROVALS -->
 <div class="border p-3 mb-4">
     <h5>Drive Approvals (Pending)</h5>
     {% if pending_drives %}
         {% for d in pending_drives %}
             <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
                 <span>{{ d.drive_name }} — {{ d.job_title }} ({{ d.company.company_name }})</span>
-                <form action="{{ url_for('admin_approve_drive', drive_id=d.drive_id) }}" method="POST" class="m-0">
-                    <button class="btn btn-primary btn-sm" type="submit">Approve</button>
-                </form>
+                <div class="d-flex gap-2">
+                    <form action="{{ url_for('admin_approve_drive', drive_id=d.drive_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-primary btn-sm" type="submit">Approve</button>
+                    </form>
+                    <form action="{{ url_for('admin_reject_drive', drive_id=d.drive_id) }}" method="POST" class="m-0">
+                        <button class="btn btn-outline-danger btn-sm" type="submit">Reject</button>
+                    </form>
+                </div>
             </div>
         {% endfor %}
     {% else %}
@@ -53,13 +64,13 @@
     {% endif %}
 </div>
 
-
+<!--BLACKLISTING -->
 <div class="border p-3 mb-4">
     <h5>Registered Companies</h5>
     {% if companies %}
         {% for c in companies %}
             <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
-                <span>{{ c.company_name }}{% if c.is_blacklisted %} (blacklisted){% endif %}</span>
+                <span>{{ c.company_name }}{% if c.industry %} — {{ c.industry }}{% endif %}{% if c.is_blacklisted %} (blacklisted){% endif %}</span>
                 {% if not c.is_blacklisted %}
                     <form action="{{ url_for('admin_blacklist_company', company_id=c.company_id) }}" method="POST" class="m-0">
                         <button class="btn btn-danger btn-sm" type="submit">Blacklist</button>
@@ -90,7 +101,7 @@
     {% endif %}
 </div>
 
-
+<!--LISTS-->
 <div class="border p-3 mb-4">
     <h5>Ongoing Drives</h5>
     {% if drives %}
