@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Drive Details — PlaceMe{% endblock %}
+{% block content %}
+
+{% include "partials/_drive_card.html" %}
+
+{% if existing_application %}
+    <p>You have already applied to this drive. Status: <strong>{{ existing_application.status }}</strong></p>
+{% else %}
+    <form action="{{ url_for('student_apply', drive_id=drive.drive_id) }}" method="POST" class="d-inline m-0">
+        <button type="submit" class="btn btn-primary">Apply</button>
+    </form>
+{% endif %}
+
+<a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary">Go Back</a>
+
+{% endblock %}

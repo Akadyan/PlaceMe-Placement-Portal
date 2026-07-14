@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard — PlaceMe{% endblock %}
+{% block content %}
+
+<h4 class="mb-4">Welcome, {{ student.name }}</h4>
+<div class="border p-3 mb-4">
+    <h5>Organizations</h5>
+    {% if companies %}
+        {% for c in companies %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ c.company_name }}</span>
+                <a href="{{ url_for('student_company_card', company_id=c.company_id) }}" class="btn btn-outline-primary btn-sm">View Drives</a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No organizations available.</p>
+    {% endif %}
+</div>
+<div class="border p-3 mb-4">
+    <h5>Applied Drives</h5>
+    {% if applications %}
+        <table class="table">
+            <thead>
+                <tr><th>Sr No.</th><th>Drive Name</th><th>Company</th><th>Date</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for a in applications %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.drive.drive_name }}</td>
+                        <td>{{ a.drive.company.company_name }}</td>
+                        <td>{{ a.application_date.strftime('%d/%m/%Y') }}</td>
+                        <td>{{ a.status }}</td>
+                        <td><a href="{{ url_for('student_drive_card', drive_id=a.drive.drive_id) }}" class="btn btn-outline-primary btn-sm">View</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-secondary mb-0">You have not applied to any drives yet.</p>
+    {% endif %}
+</div>
+ 
+{% endblock %}

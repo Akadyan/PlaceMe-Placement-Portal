@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ company.company_name }} — PlaceMe{% endblock %}
+{% block content %}
+ 
+<h4 class="mb-3">{{ company.company_name }}</h4>
+
+{% if company.description %}
+    <div class="border p-3 mb-4">
+        <h5>About Us</h5>
+        <p class="mb-0">{{ company.description }}</p>
+    </div>
+{% endif %}
+
+<div class="border p-3 mb-4">
+    <h5>Current Drives</h5>
+    {% if drives %}
+        {% for d in drives %}
+            <div class="d-flex justify-content-between align-items-center border p-2 mb-2">
+                <span>{{ d.drive_name }}</span>
+                <a href="{{ url_for('student_drive_card', drive_id=d.drive_id) }}" class="btn btn-outline-primary btn-sm">View Details</a>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p class="text-secondary mb-0">No current drives.</p>
+    {% endif %}
+</div>
+ 
+<a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary">Go Back</a>
+ 
+{% endblock %}
