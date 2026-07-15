@@ -1,21 +1,21 @@
-# PlaceMe-Placement-Portal-Project
-**MAD-1 Project — IIT Madras BS Degree Program**
+<p align="center">
+  <img src="static/images/PlaceMe.png" alt="PlaceMe logo" width="500">
+</p>
+
+# PlaceMe — Campus Placement Portal
+
+**MAD-1 Project · IIT Madras BS Degree Program**
+
 ---
 
-## Overview
+Managing campus recruitment through spreadsheets and email threads is slow, error-prone, and easy to lose track of. **PlaceMe** replaces that scramble with a single, role-based platform — a centralized solution to the campus recruitment problem, where companies, students, and the placement cell each get exactly the view they need.
 
-The aim is to build a role-based web application for managing campus recruitment. The application provides a centralized platform for the Institute Placement Cell (Admin), recruiting organizations (Companies), and graduating candidates (Students) to interact seamlessly while enforcing robust role-based access control.
+The portal brings together the three people who actually make placements happen — the **Institute Placement Cell**, the **recruiting companies**, and the **students** — and gives each their own role-specific access. Companies post drives and shortlist candidates, students apply and track their status, and the placement cell keeps everything in order with approvals and oversight.
 
-The portal supports three roles:
-- **Admin** — Institute Placement Cell
-- **Company** — Recruiting organizations
-- **Student** — Applicants
+## The three roles
 
-Built with Flask, SQLite, and Jinja2, following a strict role-based access model from registration through to placement history.
+- **Admin** — the Institute Placement Cell: approves companies and drives, manages accounts, and oversees the entire placement cycle.
+- **Company** — recruiting organizations: create and manage drives, review applicants, and update selection status.
+- **Student** — the applicants: browse approved drives, apply in a click, and follow their application history from "under review" to "selected."
 
-## Core Functionalities
-
-* **Admin (Placement Cell):** Approves/rejects company registrations and placement drives, manages student records, and monitors overall placement data.
-* **Company Portal:** Registers profiles, creates placement drives (job postings), views student applications, and updates shortlisting statuses.
-* **Student Portal:** Manages profiles, browses approved placement drives, applies for jobs, and tracks application history in real-time.
-* **System Integrity:** Prevents duplicate job applications and restricts platform access until official admin verification.
+Built with **Flask**, **SQLite**, and **Jinja2**, with **Bootstrap** for the interface — following a strict role-based access model from registration all the way through to placement history.
