@@ -1,17 +1,23 @@
 from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
 from datetime import datetime
 
 db = SQLAlchemy()
 
 
-class User(db.Model):
+class User(db.Model, UserMixin):
     __tablename__ = 'users'
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     username = db.Column(db.String, unique=True, nullable=False)
     password_hash = db.Column(db.String, nullable=False)
-    role = db.Column(db.String, nullable=False)
-    student_profile = db.relationship('Student', back_populates='user', uselist=False, cascade='all, delete-orphan')
-    company_profile = db.relationship('Company', back_populates='user', uselist=False, cascade='all, delete-orphan')
+    role = db.Column(db.String, nullable=False) 
+
+    student_profile = db.relationship(
+        'Student', back_populates='user', uselist=False, cascade='all, delete-orphan'
+    )
+    company_profile = db.relationship(
+        'Company', back_populates='user', uselist=False, cascade='all, delete-orphan'
+    )
 
 
 class Student(db.Model):
@@ -23,8 +29,11 @@ class Student(db.Model):
     contact = db.Column(db.String, nullable=True)
     resume_path = db.Column(db.String, nullable=True)
     is_blacklisted = db.Column(db.Boolean, default=False, nullable=False)
+
     user = db.relationship('User', back_populates='student_profile')
-    applications = db.relationship('Application', back_populates='student', cascade='all, delete-orphan')
+    applications = db.relationship(
+        'Application', back_populates='student', cascade='all, delete-orphan'
+    )
 
 
 class Company(db.Model):
@@ -38,6 +47,7 @@ class Company(db.Model):
     description = db.Column(db.String, nullable=True)
     approval_status = db.Column(db.String, default='pending', nullable=False)
     is_blacklisted = db.Column(db.Boolean, default=False, nullable=False)
+
     user = db.relationship('User', back_populates='company_profile')
     drives = db.relationship('Drive', back_populates='company', cascade='all, delete-orphan')
 
@@ -53,8 +63,11 @@ class Drive(db.Model):
     application_deadline = db.Column(db.DateTime, nullable=True)
     approval_status = db.Column(db.String, default='pending', nullable=False)
     drive_status = db.Column(db.String, default='ongoing', nullable=False)
+
     company = db.relationship('Company', back_populates='drives')
-    applications = db.relationship('Application', back_populates='drive', cascade='all, delete-orphan')
+    applications = db.relationship(
+        'Application', back_populates='drive', cascade='all, delete-orphan'
+    )
 
 
 class Application(db.Model):
@@ -63,8 +76,12 @@ class Application(db.Model):
     student_id = db.Column(db.Integer, db.ForeignKey('students.student_id'), nullable=False)
     drive_id = db.Column(db.Integer, db.ForeignKey('drives.drive_id'), nullable=False)
     application_date = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
-    status = db.Column(db.String, default='applied', nullable=False)
+    status = db.Column(db.String, default='applied', nullable=False) 
     remark = db.Column(db.String, nullable=True)
+
     student = db.relationship('Student', back_populates='applications')
     drive = db.relationship('Drive', back_populates='applications')
-    __table_args__ = (db.UniqueConstraint('student_id', 'drive_id', name='unique_application_per_drive'),)
+
+    __table_args__ = (
+        db.UniqueConstraint('student_id', 'drive_id', name='unique_application_per_drive'),
+    )
